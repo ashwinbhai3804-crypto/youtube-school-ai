@@ -3,37 +3,86 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>YouTube School AI</title>
+    <title>YouTube School AI | Gemini Pro</title>
+    <script src="https://cdn.jsdelivr.net/npm/marked/marked.min.js"></script>
     <style>
-        body { font-family: 'Segoe UI', sans-serif; background: #f0f2f5; display: flex; justify-content: center; padding: 20px; }
-        .container { background: white; width: 100%; max-width: 450px; padding: 25px; border-radius: 20px; box-shadow: 0 10px 25px rgba(0,0,0,0.1); border-top: 6px solid #ff0000; text-align: center; }
-        h1 { color: #ff0000; margin-bottom: 10px; }
-        p { color: #666; font-size: 14px; margin-bottom: 20px; }
-        textarea { width: 100%; height: 100px; padding: 15px; border-radius: 12px; border: 1px solid #ddd; box-sizing: border-box; font-size: 16px; resize: none; outline: none; }
-        button { width: 100%; padding: 15px; background: #ff0000; color: white; border: none; border-radius: 12px; font-weight: bold; font-size: 18px; cursor: pointer; margin-top: 15px; transition: 0.3s; }
-        button:disabled { background: #ccc; }
-        #output { margin-top: 25px; padding: 15px; background: #f9f9f9; border-radius: 10px; display: none; text-align: left; line-height: 1.6; border-left: 4px solid #ff0000; white-space: pre-wrap; }
+        :root { --bg-color: #f8f9fa; --sidebar-color: #f0f4f9; --text-color: #1f1f1f; --yt-red: #ff0000; }
+        body { font-family: 'Google Sans', Arial, sans-serif; margin: 0; display: flex; height: 100vh; background: var(--bg-color); color: var(--text-color); }
+        
+        /* Sidebar Design */
+        .sidebar { width: 260px; background: var(--sidebar-color); display: flex; flex-direction: column; padding: 15px; border-right: 1px solid #ddd; transition: 0.3s; }
+        .new-chat { background: #dde3ea; padding: 12px; border-radius: 25px; text-align: center; cursor: pointer; font-weight: 500; margin-bottom: 20px; }
+        .history { flex: 1; font-size: 14px; overflow-y: auto; }
+
+        /* Main Chat Area */
+        .main-container { flex: 1; display: flex; flex-direction: column; position: relative; }
+        .header { padding: 15px 30px; font-size: 1.2rem; font-weight: 500; color: var(--yt-red); }
+        .chat-view { flex: 1; overflow-y: auto; padding: 20px 10% 100px 10%; scroll-behavior: smooth; }
+
+        /* Message Bubbles */
+        .message { margin-bottom: 30px; display: flex; gap: 15px; animation: fadeIn 0.5s ease; }
+        .user-msg { justify-content: flex-end; }
+        .user-msg .bubble { background: #e9eef6; border-radius: 18px 18px 0 18px; padding: 12px 20px; max-width: 80%; }
+        .ai-msg .bubble { max-width: 90%; line-height: 1.6; }
+        .avatar { width: 35px; height: 35px; border-radius: 50%; background: #ddd; display: flex; align-items: center; justify-content: center; font-size: 12px; font-weight: bold; }
+        .yt-avatar { background: var(--yt-red); color: white; }
+
+        /* Input Area (Gemini Style) */
+        .input-wrapper { position: absolute; bottom: 30px; left: 10%; right: 10%; background: white; border-radius: 30px; box-shadow: 0 2px 10px rgba(0,0,0,0.1); padding: 8px 20px; display: flex; align-items: center; }
+        input { flex: 1; border: none; padding: 12px; font-size: 16px; outline: none; }
+        .send-btn { color: var(--yt-red); cursor: pointer; font-weight: bold; padding: 8px; }
+
+        @keyframes fadeIn { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: translateY(0); } }
+        @media (max-width: 768px) { .sidebar { display: none; } .chat-view { padding: 20px 5% 100px 5%; } }
     </style>
 </head>
 <body>
-    <div class="container">
-        <h1>YouTube School AI 🎓</h1>
-        <p>Aapka Personal YouTube Guru</p>
-        <textarea id="userInput" placeholder="Viral script ya SEO tips ke liye puchein..."></textarea>
-        <button onclick="askAI()" id="btn">Puchein ✨</button>
-        <div id="output"></div>
+
+    <div class="sidebar">
+        <div class="new-chat" onclick="location.reload()">+ New Chat</div>
+        <div class="history">
+            <p style="color: #666;">Recent</p>
+            <div style="padding: 8px; cursor: pointer;">YouTube School Guide</div>
+        </div>
+    </div>
+
+    <div class="main-container">
+        <div class="header">YouTube School AI ✨</div>
+        <div class="chat-view" id="chatView">
+            <div class="message ai-msg">
+                <div class="avatar yt-avatar">YT</div>
+                <div class="bubble">Namaste! Main hoon aapka YouTube School AI. Main aapko viral scripts aur channel growth mein madad kar sakta hoon. Aaj kya seekhna hai?</div>
+            </div>
+        </div>
+
+        <div class="input-wrapper">
+            <input type="text" id="userInput" placeholder="Ask YouTube School..." onkeypress="handleKey(event)">
+            <div class="send-btn" onclick="askAI()">🚀</div>
+        </div>
     </div>
 
     <script>
-        async function askAI() {
-            const prompt = document.getElementById('userInput').value;
-            const output = document.getElementById('output');
-            const btn = document.getElementById('btn');
-            if(!prompt) return alert("Kuch toh likho bhai!");
+        function handleKey(e) { if(e.key === 'Enter') askAI(); }
 
-            btn.disabled = true;
-            output.style.display = "block";
-            output.innerText = "YouTube School soch raha hai... 🧠";
+        async function askAI() {
+            const input = document.getElementById('userInput');
+            const chatView = document.getElementById('chatView');
+            const prompt = input.value.trim();
+            if(!prompt) return;
+
+            // User Message Display
+            chatView.innerHTML += `<div class="message user-msg"><div class="bubble">${prompt}</div></div>`;
+            input.value = '';
+            chatView.scrollTop = chatView.scrollHeight;
+
+            // Typing Indicator
+            const aiMsgId = 'ai-' + Date.now();
+            chatView.innerHTML += `
+                <div class="message ai-msg">
+                    <div class="avatar yt-avatar">YT</div>
+                    <div class="bubble" id="${aiMsgId}">...</div>
+                </div>`;
+            chatView.scrollTop = chatView.scrollHeight;
 
             try {
                 const res = await fetch('/api/chat', {
@@ -42,11 +91,27 @@
                     body: JSON.stringify({ prompt })
                 });
                 const data = await res.json();
-                output.innerText = data.text;
+                
+                // Typing Animation Effect
+                typeEffect(aiMsgId, data.text);
             } catch (err) {
-                output.innerText = "Error! Ek baar refresh karke dekhein.";
+                document.getElementById(aiMsgId).innerText = "Error! Connection nahi ban pa rahi.";
             }
-            btn.disabled = false;
+        }
+
+        function typeEffect(id, text) {
+            let i = 0;
+            const element = document.getElementById(id);
+            element.innerHTML = "";
+            const interval = setInterval(() => {
+                if (i < text.length) {
+                    element.innerHTML = marked.parse(text.substring(0, i + 1));
+                    i++;
+                    document.getElementById('chatView').scrollTop = document.getElementById('chatView').scrollHeight;
+                } else {
+                    clearInterval(interval);
+                }
+            }, 5); // Speed adjustment
         }
     </script>
 </body>
